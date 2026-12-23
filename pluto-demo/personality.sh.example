@@ -1,0 +1,25 @@
+# Parameters of the pluto-demo personality.
+#
+# Copy this file to personality.sh and set the local paths. The build sources
+# the file with bash. Git does not track personality.sh.
+
+# Local paths. The environment can set them.
+: "${PLUTO_HDL:=$HOME/git_personal/pluto-hdl}"
+: "${ZEPHYR_WKS:=$HOME/zephyr-workspace}"
+
+PROJECT=pluto_demo
+APP=pluto_hello_fpga
+
+# Package version. Increase it for each release.
+VERSION="0.1.1"
+# One line.
+DESCRIPTION="$PROJECT PL design with $APP on CPU1"
+# Platform contract version (version of the personality-runtime package).
+CONTRACT="1.0"
+
+# Bitstream in .bit.bin format. The package contains it as fpga.bin.
+FPGA_BIN="$PLUTO_HDL/export/$PROJECT/${PROJECT}_top.bit.bin"
+# CPU1 program. The package contains it as zephyr.elf.
+ZEPHYR_ELF="$ZEPHYR_WKS/applications/$APP/build/zephyr/zephyr.elf"
+# More files for /lib/firmware/<name>/, separated by spaces.
+FIRMWARE=""

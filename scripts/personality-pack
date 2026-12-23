@@ -1,0 +1,119 @@
+#!/bin/bash
+#
+# Make a personality package (.ipk) from an input directory.
+# personality.mk makes the input directory and runs this script.
+#
+# The script needs ar, tar, and gzip. It does not need Yocto.
+#
+set -euo pipefail
+
+usage() {
+    cat <<USAGE
+Make a personality package (.ipk).
+Usage:
+$(basename "$0") <input-dir> <output-dir>
+Input directory:
+    personality.conf   NAME, VERSION, CONTRACT, DESCRIPTION (KEY="value")
+    init/NN_*.sh       Ordered scripts. Each accepts "start" and "stop".
+    firmware/*         fpga.bin, zephyr.elf, other files (optional)
+Output:
+    <output-dir>/personality-<NAME>_<VERSION>_all.ipk
+USAGE
+}
+
+die() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+# conf_get <key>
+# Writes the value of KEY="value" to stdout. The script does not execute the
+# file.
+conf_get() {
+    sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*$/\1/p" "$IN/personality.conf" | head -n 1
+}
+
+case ${1:-} in
+    -h|--help) usage; exit 0 ;;
+esac
+[ $# -eq 2 ] || { usage >&2; exit 1; }
+IN=$1
+OUT=$2
+
+for tool in ar tar gzip; do
+    command -v "$tool" >/dev/null || die "$tool not found"
+done
+[ -f "$IN/personality.conf" ] || die "$IN/personality.conf not found"
+
+NAME=$(conf_get NAME)
+VERSION=$(conf_get VERSION)
+CONTRACT=$(conf_get CONTRACT)
+DESCRIPTION=$(conf_get DESCRIPTION)
+
+[[ $NAME =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "NAME '$NAME': use a-z, 0-9, and '-'"
+# The package name would be the same as the platform package.
+[ "$NAME" != "runtime" ] || die "NAME 'runtime' is reserved"
+[[ $VERSION =~ ^[0-9][A-Za-z0-9.+~-]*$ ]] || die "VERSION '$VERSION' is not correct"
+[[ $CONTRACT =~ ^[0-9]+\.[0-9]+$ ]] || die "CONTRACT '$CONTRACT': use MAJOR.MINOR"
+[ -n "$DESCRIPTION" ] || die "DESCRIPTION has no value"
+
+count=0
+for s in "$IN"/init/*; do
+    [ -f "$s" ] || continue
+    [[ $(basename "$s") =~ ^[0-9][0-9]_[A-Za-z0-9_-]+\.sh$ ]] \
+        || die "$s: the name must have the form NN_<word>.sh"
+    sh -n "$s" || die "$s: syntax error"
+    count=$((count + 1))
+done
+[ "$count" -gt 0 ] || die "no scripts in $IN/init"
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# data.tar.gz
+dest=$TMP/data/opt/personalities/$NAME
+install -d "$dest"
+install -m 0644 "$IN/personality.conf" "$dest/"
+install -m 0755 "$IN"/init/*.sh "$dest/"
+if [ -n "$(ls -A "$IN/firmware" 2>/dev/null)" ]; then
+    install -d "$TMP/data/lib/firmware/$NAME"
+    cp -rL "$IN/firmware/." "$TMP/data/lib/firmware/$NAME/"
+    chmod -R u=rwX,go=rX "$TMP/data/lib/firmware/$NAME"
+fi
+
+# control.tar.gz
+major=${CONTRACT%%.*}
+install -d "$TMP/control"
+cat > "$TMP/control/control" <<CONTROL
+Package: personality-$NAME
+Version: $VERSION
+Architecture: all
+Maintainer: none
+Depends: personality-runtime (>= $CONTRACT), personality-runtime (<< $((major + 1)).0)
+Description: $DESCRIPTION
+CONTROL
+cat > "$TMP/control/prerm" <<PRERM
+#!/bin/sh
+# Stop the personality before opkg removes its files.
+if [ "\$(cat /run/personality/active 2>/dev/null)" = "$NAME" ]; then
+    personality stop || echo "personality-$NAME: stop had errors" >&2
+fi
+exit 0
+PRERM
+chmod 0644 "$TMP/control/control"
+chmod 0755 "$TMP/control/prerm"
+
+echo "2.0" > "$TMP/debian-binary"
+# Do not put the "./" entry into the archives. opkg reads it as a file with an
+# empty name and shows errors at an upgrade.
+for part in control data; do
+    (cd "$TMP/$part" && find . -mindepth 1 | LC_ALL=C sort \
+        | tar --format=gnu --owner=0 --group=0 --numeric-owner --no-recursion \
+            -czf "$TMP/$part.tar.gz" -T -)
+done
+
+mkdir -p "$OUT"
+ipk=$(cd "$OUT" && pwd)/personality-${NAME}_${VERSION}_all.ipk
+rm -f "$ipk"
+(cd "$TMP" && ar rc "$ipk" debian-binary control.tar.gz data.tar.gz)
+echo "$ipk"
