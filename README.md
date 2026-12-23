@@ -12,11 +12,11 @@ packages the outputs of the other repositories.
 
 ## Related repositories
 
-| Repository                                                       | Purpose                                                                          | Use in this process                                                                   |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [pluto-hdl](https://github.com/cweave72/pluto-hdl)               | FPGA designs. Vivado build.                                                      | Supplies the bitstream (`FPGA_BIN`).                                                  |
-| [zephyr-workspace](https://github.com/cweave72/zephyr-workspace) | Zephyr build environment, applications, and the board `pluto_cpu1`.              | Supplies the CPU1 program (`ZEPHYR_ELF`).                                             |
-| [pluto-yocto-wks](https://github.com/cweave72/pluto-yocto-wks)   | Yocto workspace. Builds and boots the Linux image. Contains the platform manual. | Supplies the Linux image with `opkg` and the `personality` tool, and the boot script. |
+| Repository                                                       | Purpose                                                                          | Use in this process                                              |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [pluto-hdl](https://github.com/cweave72/pluto-hdl)               | FPGA designs. Vivado build.                                                      | Supplies the bitstream (`FPGA_BIN`).                             |
+| [zephyr-workspace](https://github.com/cweave72/zephyr-workspace) | Zephyr build environment, applications, and the board `pluto_cpu1`.              | Supplies the CPU1 program (`ZEPHYR_ELF`).                        |
+| [pluto-yocto-wks](https://github.com/cweave72/pluto-yocto-wks)   | Yocto workspace. Builds and boots the Linux image. Contains the platform manual. | Supplies the Linux image with `opkg` and the `personality` tool. |
 
 ## Repository layout
 
@@ -88,12 +88,9 @@ The steps use `pluto-demo` as the example.
    Output: `build/personality-pluto-demo_<version>_all.ipk` in the same
    directory.
 
-5. Boot the Pluto with the Linux image and the AMP device tree. In
-   `pluto-yocto-wks`:
-
-   ```
-   scripts/jtag/pluto-jtag-boot.sh --dtb=build/deploy/images/pluto/zynq-pluto-sdr-revb-amp.dtb
-   ```
+5. Boot the Pluto with the Linux image from `pluto-yocto-wks`. If the image
+   is in flash, connect the power. The `pluto-yocto-wks` README gives the
+   flash write and the boot procedures.
 
 6. Copy the package to the Pluto. In `pluto-personalities/pluto-demo`:
 
@@ -107,24 +104,33 @@ Log in with `ssh root@192.168.2.1`.
 
 | Task                           | Command                                                                        |
 | ------------------------------ | ------------------------------------------------------------------------------ |
-| Install or upgrade             | `opkg install /tmp/personality-pluto-demo_<version>_all.ipk`                   |
+| Install or upgrade, RAM only   | `opkg install /tmp/personality-pluto-demo_<version>_all.ipk`                   |
 | Install the same version again | `opkg install --force-reinstall /tmp/personality-pluto-demo_<version>_all.ipk` |
-| Show installed personalities   | `personality list`                                                             |
+| Show the personalities         | `personality list`                                                             |
 | Start or restart               | `personality start pluto-demo`                                                 |
 | Show the state                 | `personality status`                                                           |
 | Stop                           | `personality stop`                                                             |
-| Remove                         | `opkg remove personality-pluto-demo`                                           |
+| Remove from RAM                | `opkg remove personality-pluto-demo`                                           |
+| Install and keep in flash      | `personality store /tmp/personality-pluto-demo_<version>_all.ipk`              |
+| Remove from flash              | `personality unstore pluto-demo`                                               |
+| Start at each boot             | `personality default pluto-demo`                                               |
+| Start nothing at boot          | `personality default none`                                                     |
 
 After `personality start`, `personality status` shows:
 
 ```
 active:  pluto-demo 0.1.1
+default: none
 fpga:    operating
 cpu1:    running
 ```
 
 The package name is `personality-<name>`. The `personality` tool uses only
 `<name>`.
+
+`personality store` also upgrades and reinstalls. It replaces the stored
+package. The Pluto installs all stored packages at each boot. It starts only
+the default. `personality default` needs a stored package.
 
 ## Update a personality
 
@@ -239,6 +245,7 @@ of [Yocto_overview.md](https://github.com/cweave72/pluto-yocto-wks/blob/main/doc
 
 ## Limits
 
-- The root filesystem of the Pluto is in RAM. A reboot removes the installed personalities and the files in `/tmp`.
+- The root filesystem of the Pluto is in RAM. A reboot removes the files in `/tmp` and the personalities that are not in flash.
+- `personality store` needs a Rev.B Pluto. The JTAG BOOT jumper on the ADALM-UARTJTAG blocks the flash. Remove it first.
 - Only one personality is active at a time.
 - Git does not contain `personality.sh`. When you release a version, set the same `VERSION` in `personality.sh.example`.
