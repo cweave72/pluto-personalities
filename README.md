@@ -12,15 +12,11 @@ packages the outputs of the other repositories.
 
 ## Related repositories
 
-| Repository                                                             | Purpose                                                                          | Use in this process                                                        |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [pluto-hdl](https://github.com/cweave72/pluto-hdl)                     | FPGA designs. Vivado build.                                                      | Supplies the bitstream (`FPGA_BIN`).                                       |
-| [common-vhdl](https://github.com/cweave72/common-vhdl)                 | HDL modules, for example WbIrqCtrl and WbReg32. Submodule of `pluto-hdl`.        | None directly.                                                             |
-| [zephyr-applications](https://github.com/cweave72/zephyr-applications) | Zephyr applications.                                                             | Supplies the CPU1 program (`ZEPHYR_ELF`).                                  |
-| [zephyr-common](https://github.com/cweave72/zephyr-common)             | Zephyr board `pluto_cpu1` and shared modules, for example `fpga_reg`.            | None directly. The applications use it.                                    |
-| [pluto-yocto-wks](https://github.com/cweave72/pluto-yocto-wks)         | Yocto workspace. Builds and boots the Linux image. Contains the platform manual. | Supplies the Linux image and the boot script.                              |
-| [meta-pluto-platform](https://github.com/cweave72/meta-pluto-platform) | Yocto layer. Submodule of `pluto-yocto-wks`.                                     | Supplies `opkg`, the `personality` tool, and `functions.sh` in the image.  |
-| [common-linux](https://github.com/cweave72/common-linux)               | Linux libraries and tools.                                                       | Supplies the `fpga_reg` tool in the image. Use it to examine PL registers. |
+| Repository                                                       | Purpose                                                                          | Use in this process                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [pluto-hdl](https://github.com/cweave72/pluto-hdl)               | FPGA designs. Vivado build.                                                      | Supplies the bitstream (`FPGA_BIN`).                                                  |
+| [zephyr-workspace](https://github.com/cweave72/zephyr-workspace) | Zephyr build environment, applications, and the board `pluto_cpu1`.              | Supplies the CPU1 program (`ZEPHYR_ELF`).                                             |
+| [pluto-yocto-wks](https://github.com/cweave72/pluto-yocto-wks)   | Yocto workspace. Builds and boots the Linux image. Contains the platform manual. | Supplies the Linux image with `opkg` and the `personality` tool, and the boot script. |
 
 ## Repository layout
 
@@ -42,7 +38,7 @@ build/                      the .ipk files (not in git)
 ## Process
 
 ```
-pluto-hdl             zephyr-applications       pluto-yocto-wks
+pluto-hdl             zephyr-workspace          pluto-yocto-wks
     |                         |                        |
     | .bit.bin                | zephyr.elf             | Linux image
     v                         v                        |
@@ -65,14 +61,14 @@ The steps use `pluto-demo` as the example.
 
    Output: `pluto-hdl/export/pluto_demo/pluto_demo_top.bit.bin`.
 
-2. Build the Zephyr application. In `applications/pluto_hello_fpga` of the
-   Zephyr workspace:
+2. Build the Zephyr application. In
+   `zephyr-workspace/applications/pluto_hello_fpga`:
 
    ```
    make BOARD=pluto_cpu1 PRISTINE=y build
    ```
 
-   Output: `build/zephyr/zephyr.elf`.
+   Output: `build/zephyr/zephyr.elf` in the same directory.
 
 3. First time only: make the local parameter file. In
    `pluto-personalities/pluto-demo`:
