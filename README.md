@@ -23,12 +23,12 @@ packages the outputs of the other repositories.
 ```
 personality.mk              common make rules
 scripts/personality-pack    makes the .ipk
-build/                      the .ipk files (not in git)
 <name>/                     one directory for each personality
   Makefile                  includes personality.mk
   personality.sh.example    parameters, template
   personality.sh            parameters, local copy (not in git)
   init/NN_<word>.sh         init scripts
+  build/                    the .ipk files (not in git)
 ```
 
 | Personality  | Function                                                                                                    |
@@ -85,7 +85,7 @@ The steps use `pluto-demo` as the example.
    make ipk
    ```
 
-   Output: `build/personality-pluto-demo_<version>_all.ipk` in the top-level
+   Output: `build/personality-pluto-demo_<version>_all.ipk` in the same
    directory.
 
 5. Boot the Pluto with the Linux image and the AMP device tree. In
@@ -95,7 +95,7 @@ The steps use `pluto-demo` as the example.
    scripts/jtag/pluto-jtag-boot.sh --dtb=build/deploy/images/pluto/zynq-pluto-sdr-revb-amp.dtb
    ```
 
-6. Copy the package to the Pluto. In the top-level directory:
+6. Copy the package to the Pluto. In `pluto-personalities/pluto-demo`:
 
    ```
    scp build/personality-pluto-demo_<version>_all.ipk root@192.168.2.1:/tmp/
@@ -188,10 +188,10 @@ a different major version.
 
 Run `make` in the personality directory.
 
-| Target  | Function                                                                  |
-| ------- | ------------------------------------------------------------------------- |
-| `ipk`   | Makes the package. Default. Replaces a package with the same version.     |
-| `clean` | Removes the temporary directory `build/stage/<name>`. Keeps all packages. |
+| Target  | Function                                                              |
+| ------- | --------------------------------------------------------------------- |
+| `ipk`   | Makes the package. Default. Replaces a package with the same version. |
+| `clean` | Removes the temporary directory `build/stage`. Keeps all packages.    |
 
 To add steps, define a `stage-extra::` rule in the `Makefile`. It runs before
 the packer. `$(STAGE)/firmware` contains the firmware files. `$(LOAD)` gives

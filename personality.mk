@@ -19,8 +19,8 @@ SHELL := /bin/bash
 PERS_REPO := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 # The directory name is the personality name.
 NAME      := $(notdir $(CURDIR))
-BUILD     := $(PERS_REPO)/build
-STAGE     := $(BUILD)/stage/$(NAME)
+BUILD     := $(CURDIR)/build
+STAGE     := $(BUILD)/stage
 PACK      := $(PERS_REPO)/scripts/personality-pack
 
 # Source personality.sh. Remove the parameters first: a value from the
