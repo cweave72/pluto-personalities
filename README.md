@@ -34,6 +34,7 @@ scripts/personality-pack    makes the .ipk
 | Personality  | Function                                                                                                    |
 | ------------ | ----------------------------------------------------------------------------------------------------------- |
 | `pluto-demo` | PL design `pluto_demo` with the Zephyr application `pluto_hello_fpga`. Tests the PL interrupt path to CPU1. |
+| `pluto-net`  | Zephyr application `pluto_net`: RPC server on port 15201 of the Pluto. No PL design.                        |
 
 ## Process
 

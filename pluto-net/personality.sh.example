@@ -1,0 +1,24 @@
+# Parameters of the pluto-net personality.
+#
+# Copy this file to personality.sh and set the local paths. The build sources
+# the file with bash. Git does not track personality.sh.
+
+# Local path. The environment can set it.
+: "${ZEPHYR_WKS:=$HOME/zephyr-workspace}"
+
+APP=pluto_net
+
+# Package version. Increase it for each release.
+VERSION="0.1.0"
+# One line.
+DESCRIPTION="$APP on CPU1 with the RPC server on port 15201 of the Pluto"
+# Platform contract version (version of the personality-runtime package).
+# 1.2 adds the port_forward functions.
+CONTRACT="1.2"
+
+# No PL design. The platform bitstream stays in the PL.
+FPGA_BIN=""
+# CPU1 program. The package contains it as zephyr.elf.
+ZEPHYR_ELF="$ZEPHYR_WKS/applications/$APP/build/zephyr/zephyr.elf"
+# More files for /lib/firmware/<name>/, separated by spaces.
+FIRMWARE=""
